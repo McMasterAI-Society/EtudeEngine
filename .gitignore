@@ -2,6 +2,7 @@
 data/
 models/
 results/
+feature_output/
 
 __pycache__
 

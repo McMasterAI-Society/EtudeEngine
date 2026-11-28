@@ -8,6 +8,7 @@ dependencies = [
     "huggingface>=0.0.1",
     "huggingface-hub>=2.4.0",
     "pretty-midi>=0.2.11.post0",
+    "pyarrow>=26.0.1",
     "seaborn>=0.13.2",
     "torch>=2.15.0",
 ]

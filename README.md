@@ -18,6 +18,7 @@
 │   │   ├── performance/               # scoring a performance against its score
 │   │   │   ├── config.py              # all thresholds
 │   │   │   ├── ingest.py              # iterate score–performance pairs by ID
+│   │   │   ├── align.py               # note alignment from MAJEPPA's time maps → data/alignment_batch
 │   │   │   ├── alignment.py           # load + validate a note-level alignment
 │   │   │   ├── structure.py           # repeats, skips, passes through the score
 │   │   │   ├── validity.py            # when a feature is trustworthy enough to report
@@ -28,21 +29,68 @@
 │   │   │   ├── catalog/               # psyllabus.py, matching.py, catalog.py (pieces + difficulty)
 │   │   │   └── model/                 # piece_features.py, ranker.py, calibration.py, estimate.py
 │   │   │       └── psyllabus/         # authors' network, copied verbatim: net.py, helpers.py, LICENSE (MIT)
-│   │   └── anchoring/                 # scoring the user from piece difficulty (stubs)
+│   │   └── anchoring/                 # scoring the user from piece difficulty
 │   │       ├── schema.py              # SkillEstimate
 │   │       ├── quality.py             # features → quality q (0–1)
-│   │       └── anchor.py              # q + piece difficulty → skill on the 0–10 scale
+│   │       ├── anchor.py              # q + piece difficulty → skill on the 0–10 scale
+│   │       └── assess.py              # one performance end to end (single-user wrapper)
 │   ├── scripts/
 │   │   ├── download_majeppa.py        # → data/majeppa
 │   │   ├── download_psyllabus.py      # → data/psyllabus
 │   │   ├── download_psyllabus_model.py  # → models/psyllabus (pretrained checkpoints)
-│   │   └── anchor_demo.py             # end-to-end anchoring demo (stubbed steps)
+│   │   ├── anchor_demo.py             # end-to-end run over MAJEPPA → results/
+│   │   └── assess_user.py             # CLI for assess.py: one performance → skill
 │   └── templates/                     # reference code (gitignored)
+├── feature_output/                    # step 2 output (gitignored)
+├── results/                           # step 3 output: catalog.csv, skills.csv (gitignored)
 ├── main.py
 └── pyproject.toml
 ```
 
-Run feature extraction: `PYTHONPATH=src python -m assessment.performance.cli.extract_features BATCH_DIR --outdir feature_output --midi-dir data/majeppa`
+### Running the pipeline
+
+One-time setup (from the repo root):
+
+```bash
+uv sync
+uv run python -m src.scripts.download_majeppa            # → data/majeppa
+uv run python -m src.scripts.download_psyllabus          # → data/psyllabus
+uv run python -m src.scripts.download_psyllabus_model    # → models/psyllabus/audio_midi_pianoroll_ps_5_v4/
+```
+
+The pipeline, in order:
+
+```bash
+# 1. Align every MAJEPPA performance to its score (~30 s)
+PYTHONPATH=src uv run python -m assessment.performance.align
+
+# 2. Feature extraction on those alignments (~1 min)
+PYTHONPATH=src uv run python -m assessment.performance.cli.extract_features data/alignment_batch \
+    --outdir feature_output --midi-dir data/majeppa
+
+# 3. Difficulty catalog + quality + anchored skill (~4 min the first time, seconds after)
+PYTHONPATH=src uv run python -m src.scripts.anchor_demo
+```
+
+Step 3 builds `results/catalog.csv` once and loads it on later runs; add `--rebuild-catalog` to rebuild it.
+
+| Step | Prints | Writes |
+|---|---|---|
+| 1 | aligned / skipped counts | `data/alignment_batch/`: `batch_summary.csv`, `skipped.csv`, one `S_XXXX_P_XXXX/` folder per pair (`final_alignment.csv` = note-by-note match table) |
+| 2 | valid count per feature | `feature_output/performance_features.csv` (one row per performance), `feature_quality.csv` (why a feature was left blank) |
+| 3 | median d, q, θ per group + rank correlations | `results/catalog.csv` (difficulty per piece, PSyllabus or model), `results/skills.csv` (d, q, θ and band per performance) |
+
+One performance end to end, e.g. P_1942:
+
+```bash
+grep P_1942 results/skills.csv
+grep P_1942 feature_output/performance_features.csv
+head -20 data/alignment_batch/S_0451_P_1942/final_alignment.csv
+```
+
+
+
+Step 3 (`src/scripts/anchor_demo.py`) runs the difficulty side (matching + model → catalog) and, per performance, q and θ. For a single new performance, `src/scripts/assess_user.py` runs features → q → θ, given that performance's alignment folder.
 
 ## Research
 
