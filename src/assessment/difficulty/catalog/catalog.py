@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from assessment.common.io import read_csv
+from assessment.difficulty.catalog.matching import Match
 from assessment.difficulty.schema import DifficultyEstimate, Piece
 
 DEFAULT_PATH = Path("results/catalog.csv")
@@ -20,15 +22,29 @@ class PieceCatalog:
     # --- building ---------------------------------------------------------------
     @classmethod
     def from_majeppa(cls, metadata_csv: Path = Path("data/majeppa/metadata.csv")) -> PieceCatalog:
-        """One Piece per distinct score_id (composer + piece_title from metadata)."""
-        # TODO: read metadata.csv, keep rows with score_id, dedupe by score_id.
-        raise NotImplementedError
+        """One Piece per distinct score_id (composer + piece_title from metadata), unmatched."""
+        rows, _ = read_csv(metadata_csv)
+        pieces: dict[str, Piece] = {}
+        for row in rows:
+            score_id = row["score_id"].strip()
+            if score_id and score_id not in pieces:      # performances without a score are skipped
+                pieces[score_id] = Piece(score_id, row["composer"].strip(), row["piece_title"].strip())
+        return cls(list(pieces.values()))
 
-    def apply_matches(self, matches) -> int:
-        """Attach PSyllabus levels as true-label difficulties; returns how many matched."""
-        # TODO: for each Match: piece.psyllabus_key = m.psyllabus_key;
-        #       piece.difficulty = DifficultyEstimate(m.level, source="psyllabus", uncertainty=0)
-        raise NotImplementedError
+    def apply_matches(self, matches: list[Match]) -> int:
+        """Attach PSyllabus levels as true-label difficulties; returns how many matched.
+
+        Unmatched pieces keep difficulty=None; the model fills those (model/estimate.py).
+        """
+        applied = 0
+        for m in matches:
+            piece = self._pieces.get(m.score_id)
+            if piece is None:
+                continue
+            piece.psyllabus_key = m.psyllabus_key
+            piece.difficulty = DifficultyEstimate(float(m.level), source="psyllabus", uncertainty=0.0)
+            applied += 1
+        return applied
 
     # --- serving ------------------------------------------------------------------
     def pieces(self) -> list[Piece]:
