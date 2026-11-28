@@ -6,11 +6,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from assessment.common.io import read_csv
+from assessment.common.io import read_csv, write_csv
 from assessment.difficulty.catalog.matching import Match
 from assessment.difficulty.schema import DifficultyEstimate, Piece
 
 DEFAULT_PATH = Path("results/catalog.csv")
+HEADERS = ["score_id", "composer", "title", "psyllabus_key", "level", "source", "uncertainty"]
 
 
 class PieceCatalog:
@@ -66,11 +67,27 @@ class PieceCatalog:
 
     # --- persistence --------------------------------------------------------------
     def save(self, path: Path = DEFAULT_PATH) -> None:
-        """Write score_id, composer, title, psyllabus_key, level, source, uncertainty."""
-        # TODO: assessment.common.io.write_csv(path, rows, headers)
-        raise NotImplementedError
+        """Write score_id, composer, title, psyllabus_key, level, source, uncertainty (None → blank)."""
+        rows = []
+        for p in self._pieces.values():
+            d = p.difficulty
+            rows.append({"score_id": p.score_id, "composer": p.composer, "title": p.title,
+                         "psyllabus_key": p.psyllabus_key or "",
+                         "level": "" if d is None else d.level,
+                         "source": "" if d is None else d.source,
+                         "uncertainty": "" if d is None or d.uncertainty is None else d.uncertainty})
+        write_csv(Path(path), rows, HEADERS)
 
     @classmethod
     def load(cls, path: Path = DEFAULT_PATH) -> PieceCatalog:
-        # TODO: assessment.common.io.read_csv(path) -> Pieces with DifficultyEstimate
-        raise NotImplementedError
+        """Read a catalog written by save(); blank level → no difficulty."""
+        rows, _ = read_csv(path)
+        pieces = []
+        for row in rows:
+            difficulty = None
+            if row["level"]:
+                difficulty = DifficultyEstimate(float(row["level"]), row["source"],
+                                                float(row["uncertainty"]) if row["uncertainty"] else None)
+            pieces.append(Piece(row["score_id"], row["composer"], row["title"],
+                                row["psyllabus_key"] or None, difficulty))
+        return cls(pieces)

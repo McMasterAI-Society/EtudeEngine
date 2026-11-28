@@ -2,21 +2,29 @@
 from __future__ import annotations
 
 from assessment.difficulty.catalog.catalog import PieceCatalog
-from assessment.difficulty.model.calibration import LevelCalibrator
+from assessment.difficulty.model.calibration import LEVEL_MAX, LEVEL_MIN, LevelCalibrator
 from assessment.difficulty.model.ranker import DifficultyRanker
 from assessment.difficulty.schema import DifficultyEstimate
 
 
 def estimate_missing_difficulties(catalog: PieceCatalog, ranker: DifficultyRanker,
-                                  calibrator: LevelCalibrator, features_by_score: dict) -> int:
-    """Rank all pieces, calibrate on anchors, set model estimates; returns how many were filled.
+                                  calibrator: LevelCalibrator | None, features_by_score: dict) -> int:
+    """Set a model estimate on every piece without a difficulty yet.
 
-    features_by_score: {score_id: piece_features(score MIDI)}.
+    features_by_score: {score_id: ranker input}; for PSyllabusModelRanker the score MIDI path.
+    calibrator: None for now, the ranker's 0–10 level is used as is (calibration comes later).
+    Returns how many pieces were filled: after matching, that should equal the pieces without
+    a PSyllabus level; fewer means some had no entry in features_by_score.
     """
-    # TODO:
-    #   1. raw = {sid: ranker.score(f) for sid, f in features_by_score.items()}
-    #   2. calibrator.fit([raw[p.score_id] for p in catalog.anchors()],
-    #                     [p.difficulty.level for p in catalog.anchors()])
-    #   3. for pieces without difficulty: catalog.set_difficulty(
-    #          sid, DifficultyEstimate(calibrator.level(raw[sid]), "model", uncertainty=1.0))
-    raise NotImplementedError
+    if calibrator is not None:
+        # TODO: raw scores for catalog.anchors() → calibrator.fit(raw, true levels),
+        #       then level = calibrator.level(raw) below.
+        raise NotImplementedError("calibration is not implemented yet; pass calibrator=None")
+    filled = 0
+    for piece in catalog.pieces():
+        if piece.difficulty is not None or piece.score_id not in features_by_score:
+            continue
+        level = min(max(ranker.score(features_by_score[piece.score_id]), LEVEL_MIN), LEVEL_MAX)
+        catalog.set_difficulty(piece.score_id, DifficultyEstimate(level, source="model", uncertainty=1.0))
+        filled += 1
+    return filled

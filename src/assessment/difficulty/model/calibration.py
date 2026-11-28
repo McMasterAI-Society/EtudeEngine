@@ -9,7 +9,7 @@ class LevelCalibrator:
 
     def fit(self, raw_scores: list[float], levels: list[int]) -> LevelCalibrator:
         """Learn the mapping from anchor pieces (raw score, true PSyllabus level)."""
-        # TODO: sklearn.isotonic.IsotonicRegression(y_min=1, y_max=11, out_of_bounds="clip")
+        # TODO: sklearn.isotonic.IsotonicRegression(y_min=LEVEL_MIN, y_max=LEVEL_MAX, out_of_bounds="clip")
         #       fallback if too few anchors: map score ranks onto PSyllabus's level distribution.
         raise NotImplementedError
 

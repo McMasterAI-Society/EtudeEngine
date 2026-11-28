@@ -1,6 +1,8 @@
 """Anchored skill: piece difficulty adjusted by how well it was played (Rasch form)."""
 from __future__ import annotations
 
+import math
+
 from assessment.anchoring.schema import SkillEstimate
 
 Q_CLIP = (0.02, 0.98)      # avoid infinite logits at q = 0 or 1
@@ -14,7 +16,11 @@ def anchored_skill(performance_id: str, difficulty: float, quality: float, *,
     q = 0.5 means 'playing at the piece's level'; scale converts quality logits into
     difficulty levels (to tune on MAJEPPA labels).
     """
-    # TODO: clip q to Q_CLIP; theta = d + scale * log(q / (1 - q)), clipped to LEVEL_RANGE;
-    #       band = (theta - band, theta + band), each clipped to LEVEL_RANGE;
-    #       return SkillEstimate(performance_id, theta, band, difficulty, quality)
-    raise NotImplementedError
+    q = min(max(quality, Q_CLIP[0]), Q_CLIP[1])
+    theta = _clip_level(difficulty + scale * math.log(q / (1 - q)))
+    return SkillEstimate(performance_id, theta, (_clip_level(theta - band), _clip_level(theta + band)),
+                         difficulty, quality, details={"logit_q": math.log(q / (1 - q)), "scale": scale})
+
+
+def _clip_level(level: float) -> float:
+    return min(max(level, LEVEL_RANGE[0]), LEVEL_RANGE[1])
