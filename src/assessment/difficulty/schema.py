@@ -16,7 +16,7 @@ class Piece:
 
 @dataclass
 class DifficultyEstimate:
-    """A piece's difficulty on the PSyllabus 1–11 scale."""
-    level: float                         # 1–11 (float: model estimates can fall between levels)
+    """A piece's difficulty on the PSyllabus 0–10 scale (11 levels)."""
+    level: float                         # 0–10 (float: model estimates can fall between levels)
     source: str                          # "psyllabus" (true label) or "model" (ranked + calibrated)
     uncertainty: float | None = None     # e.g. ±1 level for model estimates

@@ -1,7 +1,7 @@
-"""Map raw ranker scores onto the 1–11 level scale using the matched (anchor) pieces."""
+"""Map raw ranker scores onto the 0–10 level scale using the matched (anchor) pieces."""
 from __future__ import annotations
 
-LEVEL_MIN, LEVEL_MAX = 1, 11
+LEVEL_MIN, LEVEL_MAX = 0, 10
 
 
 class LevelCalibrator:
@@ -14,5 +14,5 @@ class LevelCalibrator:
         raise NotImplementedError
 
     def level(self, raw_score: float) -> float:
-        """Calibrated level in [1, 11]."""
+        """Calibrated level in [0, 10]."""
         raise NotImplementedError

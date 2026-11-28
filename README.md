@@ -6,7 +6,9 @@
 .
 ├── data/                              # downloaded datasets (gitignored)
 │   ├── majeppa/                       # MAJEPPA: metadata.csv, alignment.parquet, performance/, score/
-│   └── psyllabus/                     # PSyllabus: new_clean_data.json (levels 1–11), optional MIDI
+│   └── psyllabus/                     # PSyllabus: new_clean_data.json (levels 0–10), optional MIDI
+├── models/                            # downloaded model weights (gitignored)
+│   └── psyllabus/audio_midi_pianoroll_ps_5_v4/   # checkpoint_0..4.pth (5 CV folds)
 ├── src/
 │   ├── assessment/
 │   │   ├── common/                    # shared by everything below
@@ -21,17 +23,19 @@
 │   │   │   ├── validity.py            # when a feature is trustworthy enough to report
 │   │   │   ├── features/              # pitch.py, timing.py, chords.py, dynamics.py
 │   │   │   └── cli/extract_features.py  # runs the above, writes the feature CSVs
-│   │   ├── difficulty/                # piece difficulty on the 1–11 scale
+│   │   ├── difficulty/                # piece difficulty on the 0–10 scale
 │   │   │   ├── schema.py              # Piece, DifficultyEstimate
 │   │   │   ├── catalog/               # psyllabus.py, matching.py, catalog.py (pieces + difficulty)
 │   │   │   └── model/                 # piece_features.py, ranker.py, calibration.py, estimate.py
+│   │   │       └── psyllabus/         # authors' network, copied verbatim: net.py, helpers.py, LICENSE (MIT)
 │   │   └── anchoring/                 # scoring the user from piece difficulty (stubs)
 │   │       ├── schema.py              # SkillEstimate
 │   │       ├── quality.py             # features → quality q (0–1)
-│   │       └── anchor.py              # q + piece difficulty → skill out of 11
+│   │       └── anchor.py              # q + piece difficulty → skill on the 0–10 scale
 │   ├── scripts/
 │   │   ├── download_majeppa.py        # → data/majeppa
 │   │   ├── download_psyllabus.py      # → data/psyllabus
+│   │   ├── download_psyllabus_model.py  # → models/psyllabus (pretrained checkpoints)
 │   │   └── anchor_demo.py             # end-to-end anchoring demo (stubbed steps)
 │   └── templates/                     # reference code (gitignored)
 ├── main.py
