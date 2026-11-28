@@ -39,7 +39,7 @@ def load_alignment(folder) -> Alignment:
 def row_notes(rows):
     """Unique score notes {id: (beat, pitch)} and performance notes {id: (sec, pitch)}.
 
-    Built from the BASELINE alignment, where IDs are unique; also returns ID conflicts.
+    Built from the baseline alignment. Also returns ID metadata conflicts.
     """
     scores, perfs, conflicts = {}, {}, []
     for row in rows:
@@ -62,8 +62,7 @@ def row_notes(rows):
 
 def note_consistency(rows, scores, perfs):
     """Set of ID problems: bad labels, incomplete matches, unknown or duplicated notes."""
-    matched_ids = []
-    observed_ids = []
+    observed_ids = set()
     issues = set()
     for row in rows:
         label = row.get('label')
@@ -78,15 +77,13 @@ def note_consistency(rows, scores, perfs):
                 issues.add('unknown_score_id')
             if pid and pid not in perfs:
                 issues.add('unknown_performance_id')
-            if pid:
-                matched_ids.append(pid)
         if label in ('match', 'insertion'):
             if not pid:
                 issues.add('missing_performance_id')
             else:
-                observed_ids.append(pid)
-    if len(observed_ids) != len(set(observed_ids)):
-        issues.add('duplicate_performance_note_rows')
-    if len(observed_ids) != len(perfs) or set(observed_ids) != set(perfs):
+                if pid in observed_ids:
+                    issues.add('duplicate_performance_note_rows')
+                observed_ids.add(pid)
+    if observed_ids != perfs.keys():
         issues.add('incomplete_performance_note_coverage')
     return issues
