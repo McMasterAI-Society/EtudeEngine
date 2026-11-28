@@ -39,7 +39,8 @@
 │   │   ├── download_psyllabus.py      # → data/psyllabus
 │   │   ├── download_psyllabus_model.py  # → models/psyllabus (pretrained checkpoints)
 │   │   ├── anchor_demo.py             # end-to-end run over MAJEPPA → results/
-│   │   └── assess_user.py             # CLI for assess.py: one performance → skill
+│   │   ├── assess_user.py             # CLI for assess.py: one performance → skill
+│   │   └── majeppa_alignment.py       # computes note alignments from score and performance MIDI
 │   └── templates/                     # reference code (gitignored)
 ├── feature_output/                    # step 2 output (gitignored)
 ├── results/                           # step 3 output: catalog.csv, skills.csv (gitignored)
@@ -91,6 +92,18 @@ head -20 data/alignment_batch/S_0451_P_1942/final_alignment.csv
 
 
 Step 3 (`src/scripts/anchor_demo.py`) runs the difficulty side (matching + model → catalog) and, per performance, q and θ. For a single new performance, `src/scripts/assess_user.py` runs features → q → θ, given that performance's alignment folder.
+
+## Alignment with `majeppa_alignment.py`
+
+The aligner figures out which notes in a MIDI performance correspond to which notes in the written music.
+
+The score says things like “play this B on beat 20.” The recording says “a B was played 14 seconds in.” To connect them, the aligner looks at the surrounding notes and estimates when each beat happened. If the pianist slows down for a few measures, those measures take up more time in the recording. Dynamic Time Warping is the method that lets the two timelines line up despite those changes in speed.
+
+Before, there was an issue where it would duplicate matches causing bad alignment. Fixed now.
+
+Once the timelines line up, the aligner looks for a played B near the time it expects that written B. It saves the matches and marks notes it couldn’t pair. If a long passage goes unmatched, a second pass checks whether the pianist might have gone back and played an earlier section again.
+
+The result is a note-by-note map. The assessment uses that map to measure things like timing and which notes appear to be missing or extra.
 
 ## Research
 
