@@ -12,3 +12,38 @@ dependencies = [
     "seaborn>=0.13.2",
     "torch>=2.15.0",
 ]
+
+
+[dependency-groups]
+test = [
+    "pytest>=8.0",
+]
+lint = [
+    "ruff>=0.17.6"
+]
+dev = [
+    { include-group = "test" },
+    { include-group = "lint" },
+]
+
+
+# testing config
+[tool.pytest.ini_options]
+testpaths  = ["tests"]
+pythonpath = ["src"]
+addopts    = "-ra"
+
+
+# linting config
+[tool.ruff]
+line-length  = 100
+indent-width = 4
+src          = ["src", "tests"]
+
+[tool.ruff.format]
+indent-style = "space"
+quote-style  = "double"
+line-ending  = "lf"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
