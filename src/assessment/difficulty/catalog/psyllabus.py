@@ -11,6 +11,7 @@ from pathlib import Path
 
 LEVEL_MIN, LEVEL_MAX = 0, 10
 DEFAULT_PATH = Path("data/psyllabus/new_clean_data.json")
+SPLITS_PATH = Path("data/psyllabus/split_audio.json")   # the model's 5 cross-validation folds
 
 
 @dataclass
@@ -70,6 +71,25 @@ def load_psyllabus(path: Path = DEFAULT_PATH) -> list[PSyllabusPiece]:
         ))
     return pieces
 
+
+def load_held_out_folds(path: Path = SPLITS_PATH) -> dict[str, list[int]]:
+    """{PSyllabus key: folds whose test split holds that entry}, for every entry in the file.
+
+    split_audio.json has one {train, val, test} split per fold, and checkpoint_{fold}.pth
+    (model/ranker.py) was trained on that fold's train split. The 5 splits are independent
+    random 60/20/20 draws, not a k-fold partition: an entry can be held out by 0 to 5
+    checkpoints. An empty list means every checkpoint trained or early-stopped on it.
+    """
+    with Path(path).open("r", encoding="utf-8") as handle:
+        splits = json.load(handle)
+    folds: dict[str, list[int]] = {}
+    for fold, parts in sorted(splits.items(), key=lambda item: int(item[0])):
+        for part, keys in parts.items():
+            for key in keys:
+                held = folds.setdefault(key, [])
+                if part == "test":
+                    held.append(int(fold))
+    return folds
 
 if __name__ == "__main__":
     import tempfile

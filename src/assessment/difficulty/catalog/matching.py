@@ -154,6 +154,16 @@ def match_pieces(pieces: list[Piece], psyllabus: list[PSyllabusPiece], *,
     return matches
 
 
+def exclusive_matches(matches: list[Match]) -> list[Match]:
+    """Matches whose PSyllabus entry no other score matched.
+
+    When several scores share an entry, it is usually a whole work (Kreisleriana → level 10)
+    matched by each of its movements, so the level may not describe any single movement.
+    """
+    uses = Counter(m.psyllabus_key for m in matches)
+    return [m for m in matches if uses[m.psyllabus_key] == 1]
+
+
 if __name__ == "__main__":
     import csv
     from pathlib import Path

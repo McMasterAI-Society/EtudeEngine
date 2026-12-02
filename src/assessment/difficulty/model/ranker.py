@@ -83,10 +83,18 @@ class PSyllabusModelRanker:
         As in their predict_difficulty.py: each fold's output → whole level (prediction2label),
         then the mean of the 5, so the result moves in steps of 0.2.
         """
+        return float(mean(self.fold_levels(features)))
+
+    def fold_levels(self, midi_path: Path) -> list[int]:
+        """Whole level (0–10) from each fold's checkpoint, in fold order 0..4.
+
+        Lets an evaluation use only the checkpoint that never saw a piece
+        (catalog/psyllabus.py load_held_out_folds).
+        """
         from assessment.difficulty.model.psyllabus.helpers import prediction2label
-        x = self._pianoroll(features).to(self._device)
+        x = self._pianoroll(midi_path).to(self._device)
         with self._torch.inference_mode():
-            return float(mean(prediction2label(model(x, None)).item() for model in self._models))
+            return [int(prediction2label(model(x, None)).item()) for model in self._models]
 
     def _pianoroll(self, midi_path: Path):
         """(1, 2, T, 88) tensor: velocity/127 and onsets at 5 fps, as in their get_pianoroll_from_mp3."""
