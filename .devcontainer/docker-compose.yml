@@ -1,0 +1,20 @@
+services:
+  latex:
+    user: ${PUID:-1000}:${PGID:-1000}
+    environment:
+      HOME: /tmp
+    build:
+      context: ..
+      dockerfile: .devcontainer/latex.Dockerfile
+    working_dir: /work/latex
+    volumes:
+      - ..:/work
+    command: >
+      latexmk -pdf -bibtex -interaction=nonstopmode -file-line-error
+      -outdir=build main.tex
+
+# TODO: 
+# create the app service
+#  app:
+#    build:
+#      context: ..
