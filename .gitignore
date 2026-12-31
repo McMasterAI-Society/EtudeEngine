@@ -95,3 +95,21 @@ $RECYCLE.BIN/
 
 # templates
 templates/
+
+# latex
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+_minted*
+latex/build/
+
+# github
+.github
