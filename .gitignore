@@ -58,6 +58,30 @@ feature_output/
 huggingface_cache/
 .triton/
 
+# c++
+build/
+Build/
+bin/
+Bin/
+*.o
+*.obj
+*.a
+*.so
+*.dylib
+*.lib
+*.dll
+*.out
+*.exe
+
+# cmake output
+CMakeCache.txt
+CMakeFiles/
+CMakeScripts/
+Makefile
+cmake_install.cmake
+install_manifest.txt
+compile_commands.json
+
 # macos
 .DS_Store
 .AppleDouble

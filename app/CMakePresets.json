@@ -1,0 +1,60 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 25,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "clang-debug",
+      "displayName": "Clang Debug (Ninja)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "ENABLE_CLANG_FORMAT": "ON",
+        "ENABLE_CLANG_TIDY": "ON",
+        "SDL_X11_XSCRNSAVER": "OFF"
+      }
+    },
+    {
+      "name": "clang-release",
+      "displayName": "Clang Release (Ninja)",
+      "inherits": "clang-debug",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "ENABLE_CLANG_FORMAT": "OFF",
+        "ENABLE_CLANG_TIDY": "OFF"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "debug",
+      "configurePreset": "clang-debug"
+    },
+    {
+      "name": "release",
+      "configurePreset": "clang-release"
+    },
+    {
+      "name": "format",
+      "configurePreset": "clang-debug",
+      "targets": ["format"]
+    },
+    {
+      "name": "format-check",
+      "configurePreset": "clang-debug",
+      "targets": ["format-check"]
+    },
+    {
+      "name": "tidy",
+      "configurePreset": "clang-debug",
+      "targets": ["tidy"]
+    }
+  ]
+}
